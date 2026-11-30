@@ -270,4 +270,26 @@ extern const char *const sys_signame[NSIG];
 typedef void (*sig_t) (int);
 #endif /* !HAVE_SIG_T */
 
+#ifndef CLOCK_MONOTONIC
+#ifdef CLOCK_SGI_CYCLE
+#define CLOCK_MONOTONIC CLOCK_SGI_CYCLE
+#else
+#define CLOCK_MONOTONIC CLOCK_REALTIME
+#endif
+#endif
+
+#ifndef PRIi64
+#define PRIi64 "lli"
+#endif
+#ifndef PRId64
+#define PRId64 "lld"
+#endif
+#ifndef PRIu64
+#define PRIu64 "llu"
+#endif
+
+#ifndef MAXLOGNAME
+#define MAXLOGNAME 32
+#endif
+
 #endif /* !_OKSH_PORTABLE_H_ */
