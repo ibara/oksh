@@ -36,7 +36,7 @@ inittraps(void)
 #else
 			sigtraps[i].name = oksh_sig2str(i);
 #endif
-#if defined(HAVE_SIGLIST) && !defined(__linux__)
+#if (defined(HAVE_SIGLIST) && !defined(__linux__)) || !defined(HAVE_STRSIGNAL)
 			sigtraps[i].mess = sys_siglist[i];
 #else
 			static char *mess[NSIG + 1] = { NULL };

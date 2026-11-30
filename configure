@@ -128,8 +128,9 @@ EOF
 
 c99check() {
   cat << EOF > conftest.c
+#include <setjmp.h>
 #include <stdio.h>
-int main(void){long long l;for (int i=0;i<1;i++)printf("%s",__func__);return 0;}
+int main(void){sigjmp_buf jb;long long l;for (int i=0;i<1;i++)printf("%s",__func__);(void)jb;return 0;}
 EOF
   $cc $cflags -std=c99 -o conftest.o -c conftest.c > /dev/null 2>&1
   if [ $? -eq 0 ] ; then
@@ -342,8 +343,9 @@ EOF
 
 gnu99check() {
   cat << EOF > conftest.c
+#include <setjmp.h>
 #include <stdio.h>
-int main(void){long long l;for (int i=0;i<1;i++)printf("%s",__func__);return 0;}
+int main(void){sigjmp_buf jb;long long l;for (int i=0;i<1;i++)printf("%s",__func__);(void)jb;return 0;}
 EOF
   $cc $cflags -std=gnu99 -o conftest.o -c conftest.c > /dev/null 2>&1
   if [ $? -eq 0 ] ; then
@@ -422,8 +424,9 @@ EOF
 
 noc99check() {
   cat << EOF > conftest.c
+#include <setjmp.h>
 #include <stdio.h>
-int main(void){long long l;for (int i=0;i<1;i++)printf("%s",__func__);return 0;}
+int main(void){sigjmp_buf jb;long long l;for (int i=0;i<1;i++)printf("%s",__func__);(void)jb;return 0;}
 EOF
   $cc $cflags -o conftest.o -c conftest.c > /dev/null 2>&1
   if [ $? -eq 0 ] ; then
@@ -534,6 +537,44 @@ EOF
   $cc $cflags -o conftest.o -c conftest.c > /dev/null 2>&1
   $cc $ldflags -o conftest conftest.o > /dev/null 2>&1
   if [ $? -eq 0 ] ; then
+    rm -f conftest conftest.o conftest.c
+    return 0
+  else
+    rm -f conftest conftest.o conftest.c
+    return 1
+  fi
+}
+
+strsignalcheck() {
+  cat << EOF > conftest.c
+#include <string.h>
+int main(void){return strsignal(1) != 0;}
+EOF
+  $cc $cflags -o conftest.o -c conftest.c > /dev/null 2>&1
+  $cc $ldflags -o conftest conftest.o > /dev/null 2>&1
+  if [ $? -eq 0 ] ; then
+    rm -f conftest conftest.o conftest.c
+    return 0
+  else
+    rm -f conftest conftest.o conftest.c
+    return 1
+  fi
+}
+
+basenamecheck() {
+  cat << EOF > conftest.c
+#include <libgen.h>
+int main(void){char p[]="/a/b";return basename(p) != 0;}
+EOF
+  $cc $cflags -o conftest.o -c conftest.c > /dev/null 2>&1
+  $cc $ldflags -o conftest conftest.o > /dev/null 2>&1
+  if [ $? -eq 0 ] ; then
+    rm -f conftest conftest.o conftest.c
+    return 0
+  fi
+  $cc $ldflags -o conftest conftest.o -lgen > /dev/null 2>&1
+  if [ $? -eq 0 ] ; then
+    libs="$libs -lgen"
     rm -f conftest conftest.o conftest.c
     return 0
   else
@@ -1394,6 +1435,23 @@ else
   echo "no"
 fi
 
+printf "checking for strsignal... "
+strsignalcheck
+if [ $? -eq 0 ] ; then
+  echo "#define HAVE_STRSIGNAL" >> pconfig.h
+  echo "yes"
+else
+  echo "no"
+fi
+
+printf "checking for basename... "
+basenamecheck
+if [ $? -eq 0 ] ; then
+  echo "yes"
+else
+  echo "no"
+fi
+
 printf "checking for timeradd... "
 timeraddcheck
 if [ $? -eq 0 ] ; then
@@ -1422,14 +1480,14 @@ else
 fi
 
 printf "checking for out-of-tree build... "
-if [ "x$(dirname $0)" = "x." ] ; then
+if [ "x`dirname $0`" = "x." ] ; then
   echo "no"
-elif [ "x$(dirname $0)" = "x$(pwd)" ] ; then
+elif [ "x`dirname $0`" = "x`pwd`" ] ; then
   echo "no"
 else
   echo "yes"
-  vpath="$(dirname $0)"
-  cflags="$cflags -I$(pwd)"
+  vpath="`dirname $0`"
+  cflags="$cflags -I`pwd`"
 fi
 
 if [ ! -z "$cflags" ] ; then
